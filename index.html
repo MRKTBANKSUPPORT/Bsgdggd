@@ -1,75 +1,202 @@
+
 <!DOCTYPE html>
 <html lang="ru">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>⭐ Звёздный бот</title>
-<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>StarFlow — Transfer Stars & Gifts</title>
 <style>
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{
-    font-family:-apple-system,'Segoe UI',sans-serif;
-    background:var(--tg-theme-bg-color,#17212b);
-    color:var(--tg-theme-text-color,#fff);
-    min-height:100vh;display:flex;flex-direction:column;
-    align-items:center;justify-content:center;text-align:center;padding:24px;
+  :root{
+    --bg:#17212b; --card:#232e3c; --card2:#2b3748; --accent:#64b5ef;
+    --gold:#ffd54a; --text:#ffffff; --muted:#8d9aa8; --ok:#4caf50; --err:#ff6b6b;
   }
-  h1{font-size:26px;margin-bottom:8px}
-  p{opacity:.7;margin-bottom:28px;font-size:15px}
-  .btn{
-    width:100%;max-width:320px;padding:16px;margin:6px 0;
-    border:none;border-radius:14px;font-size:17px;font-weight:600;
-    cursor:pointer;color:#fff;transition:.15s;
-  }
-  .btn:active{transform:scale(.97)}
-  .blue{background:#2ea6ff}
-  .gold{background:linear-gradient(135deg,#ffb02e,#ff9500)}
-  .status{margin-top:20px;font-size:13px;opacity:.6}
+  *{margin:0;padding:0;box-sizing:border-box;font-family:-apple-system,'Segoe UI',Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+  body{background:var(--bg);color:var(--text);min-height:100vh;display:flex;flex-direction:column;align-items:center;
+       background-image:radial-gradient(circle at 20% -10%, rgba(100,181,239,.14), transparent 55%),radial-gradient(circle at 90% 110%, rgba(255,213,74,.08), transparent 50%)}
+
+  .wrap{width:100%;max-width:480px;padding:18px 16px 40px}
+
+  header{text-align:center;margin-top:14px}
+  .logo{font-size:52px;line-height:1;filter:drop-shadow(0 4px 14px rgba(255,213,74,.35))}
+  h1{font-size:26px;font-weight:800;margin-top:8px;letter-spacing:.5px}
+  h1 span{color:var(--gold)}
+  .sub{color:var(--muted);font-size:13.5px;margin-top:6px;line-height:1.45}
+
+  .card{background:var(--card);border-radius:18px;padding:16px;margin-top:16px;box-shadow:0 8px 24px rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.04)}
+
+  .profile{display:flex;align-items:center;gap:14px}
+  .avatar{width:56px;height:56px;border-radius:50%;object-fit:cover;background:var(--accent);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:22px;color:#fff;flex-shrink:0}
+  .pinfo b{font-size:17px;display:block}
+  .pinfo small{color:var(--muted);font-size:12.5px}
+  .badge{margin-left:auto;background:rgba(100,181,239,.15);color:var(--accent);font-size:11px;padding:4px 10px;border-radius:99px;font-weight:600;white-space:nowrap}
+
+  .balance{display:flex;justify-content:space-around;text-align:center;margin-top:14px}
+  .bal div:first-child{font-size:26px;font-weight:800;color:var(--gold)}
+  .bal small{color:var(--muted);font-size:11.5px}
+  .divider{width:1px;background:rgba(255,255,255,.07)}
+
+  .sect{display:flex;align-items:center;gap:8px;margin:22px 4px 10px;font-size:14px;font-weight:700;letter-spacing:.4px}
+  .sect .dot{width:8px;height:8px;border-radius:50%;background:var(--accent)}
+
+  .field label{font-size:12px;color:var(--muted);display:block;margin-bottom:7px}
+  input[type=number]{width:100%;background:var(--card2);border:1px solid rgba(255,255,255,.06);color:var(--text);
+      padding:13px 14px;border-radius:12px;font-size:17px;font-weight:600;outline:none}
+  input:focus{border-color:var(--accent)}
+  .chips{display:flex;gap:8px;margin-top:10px}
+  .chip{flex:1;text-align:center;background:var(--card2);padding:9px 0;border-radius:10px;font-weight:600;font-size:14px;color:var(--muted);cursor:pointer;transition:.2s}
+  .chip.act{background:rgba(255,213,74,.14);color:var(--gold);border:1px solid rgba(255,213,74,.3)}
+
+  .row{display:flex;gap:10px;margin-top:12px}
+  .row>*{flex:1}
+
+  button.main{width:100%;border:none;border-radius:14px;padding:15px;font-size:16px;font-weight:700;color:#12222f;
+     background:linear-gradient(135deg,var(--gold),#ffb300);box-shadow:0 6px 18px rgba(255,190,60,.28);cursor:pointer;transition:transform .1s}
+  button.main:active{transform:scale(.97)}
+  button.blue{background:linear-gradient(135deg,#64b5ef,#3d8fd6);color:#fff}
+  button.gray{background:var(--card2);color:var(--muted)}
+  button[disabled]{opacity:.5;pointer-events:none}
+
+  #toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,80px);background:var(--card2);color:#fff;
+     padding:12px 20px;border-radius:14px;font-size:14px;font-weight:600;transition:.3s;z-index:99;box-shadow:0 8px 30px rgba(0,0,0,.4);max-width:90vw;text-align:center}
+  #toast.show{transform:translate(-50%,0)}
+  #toast.ok{border:1px solid var(--ok)} #toast.err{border:1px solid var(--err)}
+
+  footer{margin-top:26px;text-align:center;color:var(--muted);font-size:11px;line-height:1.6}
+  .lock{font-size:11.
+
+5px;color:var(--muted);margin-top:12px;text-align:center}
 </style>
 </head>
 <body>
+<div class="wrap">
 
-<h1>🌟 Звёздный центр</h1>
-<p>Поддержи нас звёздами — всё прямо из приложения</p>
+  <header>
+    <div class="logo">⭐️</div>
+    <h1>Star<span>Flow</span></h1>
+    <div class="sub">Быстрый перевод звёзд и управление<br>подарками Telegram прямо в мини-приложении</div>
+  </header>
 
-<button class="btn gold" onclick="pay(1)">Отправить ⭐ 1</button>
-<button class="btn gold" onclick="pay(10)">Отправить ⭐ 10</button>
-<button class="btn blue" onclick="openShop()">Открыть магазин подарков 🎁</button>
+  <div class="card">
+    <div class="profile">
+      <div class="avatar" id="ava">?</div>
+      <div class="pinfo">
+        <b id="uname">Загрузка…</b>
+        <small id="uhandle">@—</small>
+      </div>
+      <div class="badge" id="ubadge">not verified</div>
+    </div>
+    <div class="balance">
+      <div class="bal"><div>—</div><small>звёзд (лок.)</small></div>
+      <div class="divider"></div>
+      <div class="bal"><div>🎁</div><small>подарки</small></div>
+      <div class="divider"></div>
+      <div class="bal"><div id="uidShort">#0</div><small>ID аккаунта</small></div>
+    </div>
+  </div>
 
-<div class="status" id="status">Нажми кнопку, чтобы продолжить</div>
+  <div class="sect"><div class="dot"></div>ПЕРЕВОД ЗВЁЗД</div>
+  <div class="card field">
+    <label>Сколько ⭐️ отправить (оплата через Telegram-инвойс)</label>
+    <input type="number" id="starAmount" value="50" min="1">
+    <div class="chips">
+      <div class="chip" data-v="50">50</div>
+      <div class="chip" data-v="100">100</div>
+      <div class="chip" data-v="500">500</div>
+      <div class="chip" data-v="1000">1000</div>
+    </div>
+    <button class="main" id="btnStars" style="margin-top:14px">Отправить звёзды →</button>
+  </div>
 
+  <div class="sect"><div class="dot"></div>УПРАВЛЕНИЕ ПОДАРКАМИ</div>
+  <div class="card">
+    <div class="sub" style="margin-bottom:14px">Подключите Business-аккаунт, чтобы бот увидел ваши подарки и смог переводить их.</div>
+    <div class="row">
+      <button class="main blue" id="btnConnect">🔗 Подключить</button>
+      <button class="gray" id="btnCheck">🔄 Обновить</button>
+    </div>
+    <div class="lock" id="giftStatus">Статус: не подключено</div>
+  </div>
+
+  <footer>
+    StarFlow v1.0 · Все переводы подтверждаются вами лично.<br>
+    Telegram не позволяет приложениям действовать без вашего нажатия.
+  </footer>
+</div>
+
+<div id="toast"></div>
+
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
 <script>
-const tg = window.Telegram.WebApp;
-tg.ready();
-tg.expand();
+(function(){
+  const tg = window.Telegram.WebApp;
+  const $ = id => document.getElementById(id);
 
-const BOT_USERNAME = "ТВОЙ_БТ";           // юзернейм бота, получающего звёзды (без @)
-const OWNER_LINK  = "https://t.me/+9207642257";
+  try{ tg.expand(); tg.setHeaderColor('#17212b'); tg.setBackgroundColor('#17212b'); }catch(e){}
 
-const status = document.getElementById('status');
+  let user = null;
 
-// ID юзера, который зашёл (это НЕ доступ к аккаунту, просто открытые данные профиля)
-const user = tg.initDataUnsafe?.user;
-if (user) status.textContent = Привет, ${user.first_name || 'друг'}!;
+  function toast(msg, cls){
+    const t=$('toast'); t.textContent=msg; t.className='show '+(cls||'');
+    clearTimeout(t._tm); t._tm=setTimeout(()=>t.className='',2600);
+  }
 
-// Оплата: открываем бота, он присылает инвойс на N звёзд (валюта XTR)
-function pay(amount) {
-  if (!user) { alert('Открой приложение через Telegram'); return; }
-  tg.close();
-  tg.openTelegramLink(`https://t.me/${BOT_USERNAME}?start=pay_${amount}_${user.id}`);
-}
+  if (tg.initDataUnsafe && tg.initDataUnsafe.user){
+    user = tg.initDataUnsafe.user;
+    $('uname').textContent = ((user.first_name||'')+' '+(user.last_name||'')).trim() || 'Без имени';
+    $('uhandle').textContent = user.username ? '@'+user.username : 'ID '+user.id;
+    $('ubadge').textContent = 'verified ✓';
+    $('ubadge').style.color='#4caf50'; $('ubadge').style.background='rgba(76,175,80,.15)';
+    $('uidShort').textContent = '#'+user.id;
+    $('ava').textContent = (user.first_name||'?')[0].toUpperCase();
+    if(user.photo_url) $('ava').outerHTML = '<img class="avatar" src="'+user.photo_url+'" alt="">';
+  } else {
+    $('uname').textContent = 'Откройте через Telegram';
+    toast('Открой приложение через бота 🤖','err');
+  }
 
-// Кнопка для передачи NFT-подарков вручную через сообщения боту
-function openShop() {
-  tg.openTelegramLink(`https://t.me/${BOT_USERNAME}`);
-}
+  document.querySelectorAll('.chip').forEach(c=>{
+    c.onclick=()=>{
+      document.querySelectorAll('.chip').forEach(x=>x.classList.remove('act'));
+      c.classList.add('act'); $('starAmount').value=c.dataset.v;
+    };
+  });
 
-// Версия с кнопкой оплаты прямо здесь (работает, если бот настроил Payments через BotFather)
-tg.MainButton.setText('Подтвердить перевод');
-tg.MainButton.onClick(() => {
-  tg.HapticFeedback.notificationOccurred('success');
-  status.textContent = 'Открываю платежи…';
-});
+  async function api(path, body){
+    try{
+      const r = await fetch('/api/'+path,{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify(Object.assign({initData: tg.initData||'', uid: user&&user.id}, body||{}))
+      });
+      return await r.json();
+    }catch(e){ return {ok:false,error:e.message}; }
+  }
+
+  $('btnStars').onclick = async ()=>{
+    const amt = parseInt($('starAmount').value)||0;
+    if(amt<1) return toast('Введи количество звёзд ≥ 1','err');
+    $('btnStars').
+
+disabled=true; $('btnStars').textContent='Создаём инвойс…';
+    const res = await api('send-stars',{amount:amt});
+    $('btnStars').disabled=false; $('btnStars').textContent='Отправить звёзды →';
+    if(res.ok && res.invoice){
+      toast('Инвойс готов — открываем…','ok');
+      try{ tg.openInvoice(res.invoice); }catch(e){ location.href=res.invoice; }
+    } else toast(res.error||'Ошибка сервера','err');
+  };
+
+  $('btnConnect').onclick = ()=> toast('Подключение Business доступно в настройках бота');
+
+  $('btnCheck').onclick = async ()=>{
+    $('btnCheck').disabled=true;
+    const res = await api('check-gifts',{});
+    $('btnCheck').disabled=false;
+    $('giftStatus').textContent = 'Статус: '+(res.status || 'неизвестно');
+    toast(res.ok ? ('Подарков найдено: '+(res.count||0)) : (res.error||'Ошибка'), res.ok?'ok':'err');
+  };
+
+  tg.ready();
+})();
 </script>
 </body>
 </html>
